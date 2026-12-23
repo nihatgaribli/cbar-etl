@@ -404,7 +404,7 @@ Loading 20 years of history found problems that a 30-day sample never shows:
 
 | Finding | Scale | Handling |
 | --- | --- | --- |
-| **Isolated errors in CBAR's archive.** On 04.07.2007, 20 currencies carry their neighbour's value (e.g. KZT 0.5132 = GEL's rate). DKK = 1567 instead of 0.1567 on 14.08.2015. XAG, XPD and XPT are swapped on 5 days in April 2009 | 86 rows, 30 currencies, 46 bulletins (0.037 %) | Raw data is kept as published. `v_rate_checks` flags them, analytics reads `v_clean_rates`, and the rows can be reviewed in `v_suspect_rates` |
+| **Isolated errors in CBAR's archive.** On 04.07.2007, 27 of the 36 rows carry another row's value (e.g. KZT 0.5132 = GEL's rate). DKK = 1567 instead of 0.1567 on 14.08.2015. XAG, XPD and XPT are swapped on 5 days in April 2009 | 86 rows flagged, 30 currencies, 46 bulletins (0.037 %). A later check found 80 real errors and 6 false alarms (see below) | Raw data is kept as published. `v_rate_checks` flags them, analytics reads `v_clean_rates`, and the rows can be reviewed in `v_suspect_rates` |
 | **Redenominations under an unchanged code.** BYN on 01.07.2016 (10,000:1) and TMT on 13.01.2009 (5,000:1) | Without handling: day-over-day moves of +996,523 % and +248,927 % | `currency_redenominations` reference table. The real moves are −0.34 % and +0.50 % |
 | **Quoting nominal changed** for RUB, KZT, BYN, TMT and IRR (e.g. RUB per 1 → per 100 on 18.11.2024) | 5 currencies | `rate_per_unit = value / nominal` makes the series continuous |
 | **13 currencies were discontinued** (11 of them on 16.11.2024: ARS, BRL, MXN, …) | 13 currencies | `currencies.last_seen` |
@@ -412,9 +412,16 @@ Loading 20 years of history found problems that a 30-day sample never shows:
 
 Large moves that remain in `v_shocks` are mostly genuine: Lebanon's official-rate change (LBP −90 %,
 02.02.2023), Argentina's devaluation (ARS −54 %, 14.12.2023) and the 2015 AZN devaluations. A few
-long-lasting jumps (e.g. KGS in October 2010) look like source errors as well. They last longer
-than the 10-bulletin detection window, so the pipeline cannot tell them apart from a real level
-change, and they are deliberately not removed.
+long-lasting jumps are source errors as well: KGS was published at twice its value from 14.10.2010 to
+20.12.2010. They last longer than the 10-bulletin detection window, so the pipeline cannot tell them
+apart from a real level change, and they are not removed.
+
+**How reliable is the flag?** The flagged rows were later compared with the reference rates of the
+European Central Bank and the Bank of Russia, or with neighbouring bulletins where neither quotes the
+currency. Of the 86 rows, 80 are errors and 6 are correct: TMT on 21–26.12.2008 stands between two
+periods in which CBAR published twice the real rate, so the rule took the wrong level as normal. The
+rule also misses errors below 50 % and most long-lasting ones. Treat `v_clean_rates` as a first
+filter, not as a verified series.
 
 ---
 
